@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BolChaal — AI ki Roman Urdu ko insaan jaisa banao</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background:#0f1115; color:#e8eaed; line-height:1.55; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 28px 18px 48px;
+          display:grid; grid-template-columns: minmax(0,1fr); gap:18px; }
+  h1 { font-size: 2rem; margin:0; letter-spacing:-.02em; }
+  h1 span { color:#2dd4bf; }
+  .tag { color:#9aa3ad; margin:4px 0 0; }
+  .card { background:#171b21; border:1px solid #262c35; border-radius:14px; padding:18px;
+          display:grid; grid-template-columns: minmax(0,1fr); gap:12px; min-width:0; }
+  label { font-size:.85rem; color:#9aa3ad; }
+  textarea { width:100%; min-width:0; min-height:110px; resize:vertical; padding:12px;
+             border-radius:10px; border:1px solid #2c333e; background:#0f1115; color:#e8eaed;
+             font: inherit; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  select, button { font: inherit; padding:9px 14px; border-radius:10px;
+                   border:1px solid #2c333e; background:#1e242e; color:#e8eaed; cursor:pointer; }
+  button.primary { background:#0d9488; border-color:#0d9488; color:#fff; font-weight:600; }
+  .score { font-size:2.4rem; font-weight:700; }
+  .score small { font-size:1rem; color:#9aa3ad; font-weight:400; }
+  .bar { height:10px; background:#262c35; border-radius:99px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:#f59e0b; width:0; transition:width .3s; }
+  .tell { border-top:1px solid #262c35; padding:9px 0; min-width:0; overflow-wrap:anywhere; }
+  .tell b { color:#fbbf24; }
+  .tell .fix { color:#9aa3ad; font-size:.92rem; }
+  .out { background:#0f1115; border:1px solid #2c333e; border-radius:10px; padding:14px;
+         white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; }
+  .muted { color:#9aa3ad; font-size:.92rem; }
+  a { color:#2dd4bf; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bol<span>Chaal</span></h1>
+    <p class="tag">AI ki Roman Urdu ko insaan jaisa banao. Stiff AI text paste karo — AI-tell score, named tells, aur natural rewrite milega. Sab kuch browser mein, koi data bahar nahi jata.</p>
+  </header>
+
+  <section class="card">
+    <label for="input">AI wala text yahan paste karo</label>
+    <textarea id="input" placeholder="Aaj ke is khaas mauqay par, hum aap ko dil ki gehraiyon se mubarakbaad pesh karte hain..."></textarea>
+    <div class="row">
+      <select id="mode" aria-label="Mode">
+        <option value="whatsapp">WhatsApp post</option>
+        <option value="caption" selected>Caption</option>
+        <option value="student">Student message</option>
+        <option value="customer">Customer reply</option>
+      </select>
+      <button class="primary" id="run">Score + Fix karo</button>
+      <button id="sample">Sample try karo</button>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <div class="score"><span id="scoreNum">0</span><small>/100 AI-tell — <span id="verdict"></span></small></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div id="tells"></div>
+    <label>Natural rewrite (rule-based v0.1)</label>
+    <div class="out" id="fixed"></div>
+    <div class="muted" id="after"></div>
+    <div class="row"><button id="copy">Rewrite copy karo</button></div>
+  </section>
+
+  <footer class="muted">
+    BolChaal voice editing hai — apni writing ko apni awaz jaisa banana.
+    Detector-bypass ya exam/assignment ke liye nahi.
+    Code: <a href="https://github.com/realhassanabbasi/bolchaal">github.com/realhassanabbasi/bolchaal</a>
+    · Saath wala project: <a href="https://github.com/realhassanabbasi/likhsaaf">LikhSaaf</a>
+  </footer>
+</div>
+<script>
+const DATA = {"corporate_filler":["furthermore","moreover","in conclusion","it is important to note","it's important to note","delve","leverage","seamless","elevate","unlock","game-changer","game changer","cutting-edge","revolutionize","in today's fast-paced world","in the realm of","when it comes to","at the end of the day","needless to say","first and foremost","last but not least","a wide range of","plays a crucial role","crucial role","vital role","ever-evolving","dynamic landscape","harness the power","take your","to the next level"],"formal_vocab":["mubarakbaad","faraham","dastiyab","muqarrar","mazkoora","hazraat","mohtaram","mohtarma","janab","guzarish","iltimas","nawazish","tashreef","farmayen","farmaya","masarrat","khuloos","intehai","bharpoor","mauqa","mauqay","silsilay","tawajjo","mulahiza","samahat","aagah","ittila","qareen","nazreen","tehreer","mazmoon","izhar","ata","inayat","karam","meharbani","shukr guzar","mamnoon","mashkoor","khidmat","hazir","pesh","roshni","jaiza","ghaur"],"hindi_leaning":["kripya","dhanyavaad","shubhkamnayen","shubhkamna","avsar","prasannata","hardik","swagat hai","aapka swagat","namaskar","shubh","mangal","safalta","uplabdhi","vishesh","karyakram","samaroah","utsav","parivar","mitron","doston","priya","sneh","aashirvaad","shubhkamnaye"],"informal_markers":["nhi","kr","krna","krni","mujhy","tm","tum","tu","haha","lol","omg","plz","pls","msg","pic","dp","insta","fb","wa","story","reel","vibe","scene","set hai","done hai","chill","mast","zabardast","kamaal"],"news_anchor_phrases":["pesh karte hain","pesh karta hun","pesh karti hun","dil ki gehraiyon se","khaas mauqay par","is khaas mauqay","khushi ke mauqay par","bharpoor hoga","bharpoor ho","umeed hai ke","umeed karte hain","aap ki khidmat mein","khidmat mein hazir","hazir-e-khidmat","intehai khushi","intehai masarrat","masarrat ka izhar","tah-e-dil se","dil ki atah gehraiyon","pur-khuloos","aap tamam hazraat","mohtaram hazraat","hazraat-e-girami","is silsilay mein","mazkoora","darj zail","mundarja zail","barah-e-karam","az raah-e-karam","janab-e-aala","aap ka khair khwah","khair khwah","duaon ka talib","farmaya gaya","kiya jata hai","ki jati hai","diya jayega","faraham kiya jayega","dastiyab hai","muqarrar kiya gaya","aagah kiya jata hai","ittila di jati hai","guzarish hai ke","iltimas hai","tawajjo farmayen","mulahiza farmayen","samahat farmayen","nawazish hogi","meharbani hogi","shukriya ke saath","aap ki tashreef awari","tashreef layen","roshni daalte hain","jaiza lete hain","ghaur karte hain","aaiye dekhte hain","aaiye jante hain","is mazmoon mein","is tehreer mein","qareen-e-karam","nazreen-e-karam"],"particles":["yaar","bhai","toh","to","na","hi","bhi","bas","zara","arre","oye","haina","hai na","matlab","acha","accha","suno","dekho","wese","waise","khair","chalo","phir to","sach mein","wallah","kasam se","bohat hi","bilkul"],"replacements":{"a wide range of":"bohat saari","aagah kiya jata hai ke":"bata dein ke","aaiye dekhte hain":"chalo dekhte hain","aaiye jante hain":"chalo jante hain","aaj ke is khaas mauqay par":"aaj ke din","aap ka khair khwah":"aap ka dost","aap ki khidmat mein hazir hain":"aap ke liye hazir hain","aap ki tashreef awari":"aap ka aana","aap tamam hazraat":"aap sab","aapka swagat hai":"khush aamdeed","at the end of the day":"aakhir mein","az raah-e-karam":"please","barah-e-karam":"please","bharpoor ho":"bhara ho","bharpoor hoga":"bhara ho","cutting-edge":"latest","darj zail":"neeche wali","dastiyab hai":"mil jayega","delve into":"ghus ke dekho","dhanyavaad":"shukriya","dil ki atah gehraiyon se":"dil se","dil ki gehraiyon se mubarakbaad pesh karte hain":"bohat bohat mubarak ho","diya jayega":"de dein ge","duaon ka talib":"duaon mein yaad rakhna","elevate":"behtar karo","faraham":"dein","faraham kiya jayega":"mil jayega","farmayen":"karein","first and foremost":"sab se pehle","furthermore":"aur haan","game-changer":"kamaal ki cheez","guzarish hai ke":"bas ye kehna hai ke","hardik shubhkamnayen":"dil se mubarak","hazraat":"dosto","iltimas hai ke":"bas ye kehna hai ke","in conclusion":"bas aakhir mein","intehai":"bohat","intehai khushi ke saath":"bohat khushi se","intehai masarrat ke saath":"bohat khushi se","is khaas mauqay par":"is din","is silsilay mein":"is baare mein","it is important to note that":"ek baat yaad rakho,","ittila di jati hai ke":"bata dein ke","jaiza lete hain":"dekhte hain","janab":"","khidmat mein hazir":"hazir","khushi ke mauqay par":"is khushi par","ki jati hai":"karte hain","kiya jata hai":"karte hain","kripya":"please","last but not least":"aur aakhir mein","leverage":"istemaal karo","masarrat":"khushi","mazkoora":"ye wali","meharbani hogi":"bohat acha hoga","mohtaram":"","mohtaram hazraat":"dosto","moreover":"aur","mubarakbaad":"mubarak","mubarakbaad pesh karta hun":"mubarak ho","mubarakbaad pesh karte hain":"mubarak ho","mubarakbaad pesh karti hun":"mubarak ho","mulahiza farmayen":"zara dekhein","muqarrar kiya gaya hai":"rakha gaya hai","nawazish hogi":"bohat acha hoga","nazreen-e-karam":"dosto","needless to say":"zahiri baat hai","pesh karte hain":"de rahe hain","plays a crucial role":"bohat kaam aata hai","qareen-e-karam":"dosto","roshni daalte hain":"baat karte hain","seamless":"smooth","shubhkamnayen":"mubarak","shukriya ke saath":"shukriya","swagat hai":"khush aamdeed","tah-e-dil se shukriya":"dil se shukriya","tashreef layen":"aayen","tawajjo farmayen":"zara dhyaan dein","umeed hai ke":"Allah kare","umeed hai ke ye din aap ke liye khushiyon aur kamyabiyon se bharpoor hoga":"Allah kare ye saal aap ke liye khushiyon bhara ho","umeed karte hain ke":"umeed hai","unlock":"khol do","when it comes to":"jab baat aati hai"}};
+const MODE = { whatsapp:{p:15,aap:2,emoji:false}, caption:{p:15,aap:2,emoji:true},
+               student:{p:6,aap:4,emoji:false}, customer:{p:6,aap:5,emoji:false} };
+const SAMPLE = "Aaj ke is khaas mauqay par, hum aap ko dil ki gehraiyon se mubarakbaad pesh karte hain. Umeed hai ke ye din aap ke liye khushiyon aur kamyabiyon se bharpoor hoga.";
+const $ = id => document.getElementById(id);
+
+function scoreText(text, mode){
+  const cfg = MODE[mode], low = " " + text.toLowerCase() + " ";
+  const words = text.match(/[A-Za-zÀ-ÿ']+/g) || [];
+  const findings = [];
+  const add = (tell, points, evidence, fix) => { if(points>0) findings.push({tell,points,evidence,fix}); };
+  const hits = list => list.filter(p => low.includes(p));
+
+  const na = hits(DATA.news_anchor_phrases);
+  add("news_anchor_register", Math.min(36, 12*na.length), na.slice(0,6),
+      "News-anchor jumlay hatao; waisa likho jaisa phone par likhte ho.");
+  const formal = [...new Set(words.map(w=>w.toLowerCase()).filter(w=>DATA.formal_vocab.includes(w)))];
+  add("textbook_vocabulary", Math.min(24, 6*formal.length), formal.slice(0,8),
+      "Kitabi alfaaz roz-marra ke alfaaz se badlo (mubarakbaad -> mubarak).");
+  const hindi = hits(DATA.hindi_leaning);
+  add("hindi_leaning_vocab", Math.min(24, 8*hindi.length), hindi.slice(0,6),
+      "Ye alfaaz Roman Urdu typing mein nahi aate; apni wali boli rakho.");
+  const filler = hits(DATA.corporate_filler);
+  add("corporate_filler", Math.min(24, 8*filler.length), filler.slice(0,6),
+      "Corporate English hatao — furthermore/moreover insaan caption mein nahi likhta.");
+  const dia = [...new Set((text.toLowerCase().match(/[āīūēōṭḍṛṇśṣḥʿʾ]/g)||[]))];
+  add("scholarly_romanization", dia.length?10:0, dia,
+      "Accent wali romanization koi type nahi karta; saada spelling rakho.");
+  const particles = DATA.particles.filter(p => low.includes(" "+p+" ") || low.includes(" "+p+","));
+  if(words.length>=12 && !particles.length)
+    add("missing_particles", cfg.p, [], "Ek bhi particle nahi (yaar/bhai/toh/na/bas). Insaan ki typing mein ye khud aa jate hain.");
+  const aap = words.filter(w=>w.toLowerCase()==="aap").length;
+  if(aap > cfg.aap)
+    add("over_polite_aap", Math.min(12, 4*(aap-cfg.aap)), ["aap x"+aap],
+        "Har jumlay mein 'aap' thopna AI ki pehchan hai.");
+  const sentences = (text.match(/[^.!?\n]+[.!?]?/g)||[]).map(s=>s.trim())
+    .filter(s => (s.match(/[A-Za-zÀ-ÿ']+/g)||[]).length>=3);
+  const lengths = sentences.map(s => (s.match(/[A-Za-zÀ-ÿ']+/g)||[]).length);
+  if(lengths.length){
+    const avg = lengths.reduce((a,b)=>a+b,0)/lengths.length;
+    if(avg>22) add("overlong_sentences",12,["avg "+Math.round(avg)+" words/sentence"],"Jumlay chhote karo.");
+    else if(avg>16) add("overlong_sentences",6,["avg "+Math.round(avg)+" words/sentence"],"Jumlay thode chhote karo.");
+    if(lengths.length>=3){
+      const sd = Math.sqrt(lengths.reduce((a,l)=>a+(l-avg)**2,0)/lengths.length);
+      if(sd<2 && avg>8) add("uniform_sentence_length",8,["lengths "+lengths.join(",")],
+        "Sab jumlay ek jitne lambe hain; insaan kabhi chhota, kabhi lamba likhta hai.");
+    }
+  }
+  const informal = DATA.informal_markers.filter(m => low.includes(" "+m+" ") || low.includes(" "+m+","));
+  if(words.length>=25 && !informal.length && !particles.length)
+    add("zero_chat_markers",8,[],"Poora text kitab jaisa hai; ek bhi chat wali nishani nahi.");
+  if(/[;:—–]/.test(text))
+    add("formal_punctuation",5,[],"Semicolon/em-dash chat mein nahi aata.");
+  const emoji = (text.match(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu)||[]).length;
+  if(emoji>4) add("emoji_spam",8,[emoji+" emoji"],"Emoji ki baarish AI caption ki pehchan hai; 1-2 kaafi hain.");
+  if(cfg.emoji && words.length>=15 && emoji===0)
+    add("caption_no_emoji",4,[],"Caption mode: itna lamba caption bina emoji ke ajeeb lagta hai.");
+
+  findings.sort((a,b)=>b.points-a.points);
+  return { score: Math.min(100, findings.reduce((a,f)=>a+f.points,0)), findings };
+}
+
+function fixText(text){
+  let out = text; const changes = [];
+  const reps = Object.entries(DATA.replacements).sort((a,b)=>b[0].length-a[0].length);
+  for(const [stiff, natural] of reps){
+    const re = new RegExp(stiff.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"), "gi");
+    if(re.test(out)){ out = out.replace(re, natural); changes.push(stiff+" -> "+(natural||"(hata diya)")); }
+  }
+  out = out.replace(/ {2,}/g," ").replace(/ ([,.!?])/g,"$1").trim();
+  if(out) out = out[0].toUpperCase()+out.slice(1);
+  return { text: out, changes };
+}
+
+function verdict(v){
+  if(v>=60) return "pakka AI jaisa — news anchor register";
+  if(v>=35) return "AI ki boo aa rahi hai";
+  if(v>=15) return "kaafi insaani, thodi safai baqi";
+  return "insaan jaisa lag raha hai";
+}
+
+function run(){
+  const text = $("input").value.trim(); if(!text) return;
+  const mode = $("mode").value;
+  const r = scoreText(text, mode);
+  const f = fixText(text);
+  const after = scoreText(f.text, mode).score;
+  $("result").hidden = false;
+  $("scoreNum").textContent = r.score;
+  $("verdict").textContent = verdict(r.score);
+  $("barFill").style.width = r.score + "%";
+  $("barFill").style.background = r.score>=60 ? "#ef4444" : r.score>=35 ? "#f59e0b" : "#2dd4bf";
+  $("tells").innerHTML = r.findings.length ? r.findings.map(x =>
+    '<div class="tell"><b>+' + x.points + ' ' + x.tell + '</b>' +
+    (x.evidence.length ? ' <span class="muted">[' + x.evidence.join(", ") + ']</span>' : '') +
+    '<div class="fix">fix: ' + x.fix + '</div></div>').join("")
+    : '<div class="tell">Koi tell nahi mila — natural lag raha hai.</div>';
+  $("fixed").textContent = f.text;
+  $("after").textContent = "Rewrite ke baad AI-tell: " + r.score + " -> " + after +
+    (f.changes.length ? " · Changes: " + f.changes.join("; ") : "");
+}
+$("run").addEventListener("click", run);
+$("sample").addEventListener("click", () => { $("input").value = SAMPLE; run(); });
+$("copy").addEventListener("click", () => navigator.clipboard.writeText($("fixed").textContent));
+</script>
+</body>
+</html>
