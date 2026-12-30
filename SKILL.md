@@ -77,6 +77,9 @@ rule above. Never "improve" their spelling into textbook form.
    and negation exactly as written. Shorten before you decorate.
 3. Show before/after with the tells removed named in one line each.
 4. Offer one variant only if the user asks; default is one clean rewrite.
+5. Before anything is posted, gate it: `bolchaal check --mode <mode>
+   "<text>"` exits 1 above the bar (default 35). A FAIL goes back to
+   step 2 — never post past a failed gate.
 
 ## Example
 
