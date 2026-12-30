@@ -1,8 +1,10 @@
-"""bolchaal CLI: score / fix Roman Urdu-Hinglish text."""
+"""bolchaal CLI: score / fix / check Roman Urdu-Hinglish text."""
 import argparse
 import json
 import sys
 
+from . import __version__
+from .check import DEFAULT_MAX, check
 from .fix import fix
 from .score import MODES, score, verdict
 
@@ -20,21 +22,44 @@ def main(argv=None):
         prog="bolchaal",
         description="AI ki Roman Urdu ko insaan jaisa banao — AI-tell score + rule-based fix.",
     )
+    parser.add_argument("--version", action="version",
+                        version="bolchaal " + __version__)
     sub = parser.add_subparsers(dest="command", required=True)
     for name, help_text in (
         ("score", "AI-tell score (0-100) with named tells"),
         ("fix", "Rule-based natural rewrite of stiff phrases"),
+        ("check", "Publish gate: exit 1 if the score is above --max"),
     ):
         p = sub.add_parser(name, help=help_text)
         p.add_argument("text", nargs="*", help="text (or pipe via stdin)")
         p.add_argument("--mode", choices=MODES, default="whatsapp")
         p.add_argument("--json", action="store_true", help="JSON output")
+        if name == "check":
+            p.add_argument("--max", type=int, default=DEFAULT_MAX, dest="maximum",
+                           help="highest passing score (default %(default)s)")
     args = parser.parse_args(argv)
 
     text = _read_text(args)
     if not text:
         parser.error("text do ya stdin se pipe karo")
 
+    if args.command == "check":
+        try:
+            result = check(text, mode=args.mode, maximum=args.maximum)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print("%s — AI-tell: %d/100, bar %d (mode: %s) — %s" % (
+                "PASS" if result["passed"] else "FAIL",
+                result["score"], result["maximum"], args.mode,
+                result["verdict"]))
+            for f in result["findings"]:
+                print("  +%d %s" % (f["points"], f["tell"]))
+            if not result["passed"]:
+                print("  post karne se pehle `bolchaal fix` chala lo")
+        return 0 if result["passed"] else 1
     if args.command == "score":
         result = score(text, mode=args.mode)
         if args.json:
