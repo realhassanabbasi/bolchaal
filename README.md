@@ -49,7 +49,7 @@ Suggestion: Ek particle apne haath se jodo jahan natural lage: bas, sach mein, w
 $ pip install git+https://github.com/realhassanabbasi/bolchaal
 ```
 
-Or clone and run `python3 -m bolchaal.cli ...` — Python 3.8+, nothing else.
+Or clone and run `python3 -m bolchaal ...` — Python 3.8+, nothing else.
 
 ## Usage
 
@@ -58,6 +58,29 @@ $ bolchaal score --mode whatsapp "Mohtaram hazraat, ittila di jati hai ke kal pr
 $ bolchaal fix --mode customer "Janab, guzarish hai ke aap ka order faraham kiya jayega."
 $ echo "stiff text yahan" | bolchaal score --json
 ```
+
+## Publish gate (`check`, new in v0.2.0)
+
+`score` informs; `check` decides. It exits `1` when the AI-tell score
+is above the bar (default 35), so a stiff caption fails a script or CI
+job instead of going out in news-anchor register:
+
+```console
+$ bolchaal check --mode caption "Aaj ke is khaas mauqay par, hum aap ko dil ki gehraiyon se mubarakbaad pesh karte hain. Umeed hai ke ye din aap ke liye khushiyon aur kamyabiyon se bharpoor hoga."
+FAIL — AI-tell: 87/100, bar 35 (mode: caption) — pakka AI jaisa — news anchor register
+  +36 news_anchor_register
+  +24 textbook_vocabulary
+  +15 missing_particles
+  +8 zero_chat_markers
+  +4 caption_no_emoji
+  post karne se pehle `bolchaal fix` chala lo
+$ echo $?
+1
+```
+
+Natural text passes with exit `0`. Move the bar with `--max N`
+(a score exactly at the bar passes), or take `--json` for pipelines.
+In Python: `from bolchaal import check`.
 
 Modes adjust register expectations — how much particle absence and
 stacked `aap` count against you:
@@ -96,8 +119,15 @@ provenance: 10 handcrafted pairs + 90 template-expanded from scenario
 frames (occasions, topics, customer problems). A test enforces that
 every pair's rewrite scores lower than its original. Real creator pairs
 welcome — *"apni wali line add karo"* is the contribution flywheel.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a pair or a tell.
 
-## Honest limits (v0.1)
+## Development
+
+```console
+$ python3 -m unittest discover -s tests   # 24 tests, zero dependencies
+```
+
+## Honest limits (v0.2)
 
 - `fix` is **rule-based phrase replacement**, not an LLM rewrite. It kills
   known stiff phrases; sentence restructuring and particle placement are
@@ -105,7 +135,7 @@ welcome — *"apni wali line add karo"* is the contribution flywheel.
   agent.
 - The score is an **AI-tell register score**, not an AI detector. It
   measures how stiff/bookish the text sounds, with every point explained.
-- Tell lists are v0.1-sized (~60 phrases, ~45 formal words). Roman Urdu
+- Tell lists are still small (~60 phrases, ~45 formal words). Roman Urdu
   has regional registers this doesn't know yet.
 - Hinglish shares the same spoken register and works day one, but the
   catalog leans Pakistani Roman Urdu.
