@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from bolchaal import fix, score
+from bolchaal import __version__, check, fix, score
 
 HERO = ("Aaj ke is khaas mauqay par, hum aap ko dil ki gehraiyon se "
         "mubarakbaad pesh karte hain. Umeed hai ke ye din aap ke liye "
@@ -92,10 +92,55 @@ class TestCli(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertIn("AI-tell:", r.stdout)
 
+    def test_cli_check_fails_stiff_text(self):
+        r = self.run_cli("check", "--mode", "caption", HERO)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("FAIL", r.stdout)
+
+    def test_cli_check_passes_natural_text(self):
+        r = self.run_cli("check", NATURAL)
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("PASS", r.stdout)
+
+    def test_cli_check_json_and_max(self):
+        r = self.run_cli("check", "--json", "--max", "100", HERO)
+        self.assertEqual(r.returncode, 0)
+        data = json.loads(r.stdout)
+        self.assertTrue(data["passed"])
+        self.assertEqual(data["maximum"], 100)
+
+    def test_cli_version_and_module_entry(self):
+        r = subprocess.run([sys.executable, "-m", "bolchaal", "--version"],
+                           capture_output=True, text=True,
+                           cwd=str(Path(__file__).parent.parent))
+        self.assertEqual(r.returncode, 0)
+        self.assertIn(__version__, r.stdout)
+
     def test_cli_fix_json_stdin(self):
         r = self.run_cli("fix", "--json", stdin=HERO)
         data = json.loads(r.stdout)
         self.assertLess(data["after_score"], data["before_score"])
+
+
+class TestCheck(unittest.TestCase):
+    def test_stiff_text_fails_default_bar(self):
+        r = check(HERO, "caption")
+        self.assertFalse(r["passed"])
+        self.assertEqual(r["maximum"], 35)
+        self.assertTrue(r["findings"])
+
+    def test_natural_text_passes(self):
+        self.assertTrue(check(NATURAL, "whatsapp")["passed"])
+
+    def test_score_exactly_at_bar_passes(self):
+        value = score(HERO, "caption")["score"]
+        self.assertTrue(check(HERO, "caption", maximum=value)["passed"])
+        self.assertFalse(check(HERO, "caption", maximum=value - 1)["passed"])
+
+    def test_bad_maximum_rejected(self):
+        for bad in (-1, 101, 3.5, True, "35"):
+            with self.assertRaises(ValueError):
+                check(NATURAL, "whatsapp", maximum=bad)
 
 
 if __name__ == "__main__":
