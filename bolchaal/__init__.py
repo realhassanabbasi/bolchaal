@@ -3,8 +3,9 @@
 Deterministic AI-tell scorer + rule-based naturalizer for Roman
 Urdu/Hinglish text. Zero dependencies.
 """
+from .check import check
 from .fix import fix
 from .score import MODES, score, verdict
 
-__version__ = "0.1.0"
-__all__ = ["score", "fix", "verdict", "MODES", "__version__"]
+__version__ = "0.2.0"
+__all__ = ["score", "fix", "check", "verdict", "MODES", "__version__"]
