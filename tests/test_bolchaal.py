@@ -143,5 +143,32 @@ class TestCheck(unittest.TestCase):
                 check(NATURAL, "whatsapp", maximum=bad)
 
 
+class TestExamples(unittest.TestCase):
+    def run_example(self, name):
+        root = Path(__file__).parent.parent
+        r = subprocess.run([sys.executable, str(root / "examples" / name)],
+                           capture_output=True, text=True, cwd=str(root))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_score_caption_example(self):
+        out = self.run_example("score_caption.py")
+        self.assertIn("AI-tell: 87/100", out)
+        self.assertIn("news_anchor_register", out)
+
+    def test_fix_and_check_example(self):
+        out = self.run_example("fix_and_check.py")
+        self.assertIn("Before: 87/100", out)
+        self.assertIn("FAIL", out)
+        self.assertIn("After:  19/100", out)
+        self.assertIn("PASS (bar 35)", out)
+
+    def test_modes_example(self):
+        out = self.run_example("modes.py")
+        for mode in ("whatsapp", "caption", "student", "customer"):
+            self.assertIn(mode, out)
+        self.assertIn("caption    25/100", out)
+
+
 if __name__ == "__main__":
     unittest.main()
