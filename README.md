@@ -103,6 +103,21 @@ romanization diacritics (`ā`, `ṭ`) · formal punctuation · emoji spam.
 Full catalog with fixes: [SKILL.md](SKILL.md). Rules live in
 `bolchaal/data/tells.json` — read them, argue with them, PR them.
 
+## Examples (new in v0.2.1)
+
+Three runnable scripts in `examples/` — no install needed from a clone,
+and a test runs each one so the output below can never go stale:
+
+```console
+$ python3 examples/score_caption.py   # every named tell, with fixes
+$ python3 examples/fix_and_check.py   # 87/100 FAIL -> fixed -> 19/100 PASS
+$ python3 examples/modes.py           # same text in whatsapp/caption/student/customer
+```
+
+`modes.py` shows why mode matters: one stiff announcement scores
+21 (whatsapp), 25 (caption), 12 (student), 12 (customer) — chat
+modes expect particles, respectful modes forgive more.
+
 ## Agent skill
 
 [SKILL.md](SKILL.md) is a drop-in agent skill: tell catalog, per-mode
@@ -124,10 +139,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a pair or a tell.
 ## Development
 
 ```console
-$ python3 -m unittest discover -s tests   # 24 tests, zero dependencies
+$ python3 -m unittest discover -s tests   # 27 tests, zero dependencies
 ```
 
-## Honest limits (v0.2)
+## Honest limits (v0.2.1)
 
 - `fix` is **rule-based phrase replacement**, not an LLM rewrite. It kills
   known stiff phrases; sentence restructuring and particle placement are
